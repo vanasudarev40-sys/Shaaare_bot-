@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPlace - Интернет-магазин</title>
+    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Immediate override to ensure cart modal top offset even if styles.css is cached */
+        html body .modal#cartModal.active, html body #cartModal.modal {
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            padding-top: 3vh !important;
+        }
+        html body .modal#cartModal.active .modal-content, html body #cartModal .modal-content {
+            margin-top: 3vh !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Шапка сайта -->
+    <header class="header">
+        <div class="container">
+            <div class="header-top">
+                <div class="logo">
+                    <i class="fas fa-tshirt"></i>
+                    <span>Fashion Store</span>
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="Искать товары...">
+                    <button id="searchBtn"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="header-actions">
+                    <button class="header-btn" id="adminBtn" onclick="window.location.href='admin.html'">
+                        <i class="fas fa-cog"></i>
+                        <span>Админ</span>
+                    </button>
+                    <button class="header-btn" id="favoritesBtn">
+                        <i class="fas fa-heart"></i>
+                        <span>Избранное</span>
+                        <span class="favorites-count" id="favoritesCount">0</span>
+                    </button>
+                    <!-- compare button removed -->
+                    <button class="header-btn" id="styleBtn" onclick="openStylePicker()" title="Стили">
+                        <i class="fas fa-palette"></i>
+                        <span>Стили</span>
+                    </button>
+                    <button class="header-btn" id="profileBtn">
+                        <i class="fas fa-user"></i>
+                        <span>Профиль</span>
+                    </button>
+                    <button class="header-btn" id="cartBtn">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Корзина</span>
+                        <span class="cart-count" id="cartCount">0</span>
+                    </button>
+                </div>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn active" data-category="all">Все товары</button>
+                <button class="nav-btn" data-category="men">Мужское</button>
+                <button class="nav-btn" data-category="women">Женское</button>
+                <button class="nav-btn" data-category="kids">Детское</button>
+                <button class="nav-btn" data-category="accessories">Аксессуары</button>
+                <button class="nav-btn" data-category="shoes">Обувь</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Баннер-слайдер -->
+    <section class="banner-slider">
+        <div class="banner-slides">
+            <div class="banner-slide active">
+                <div class="container">
+                    <div class="banner-content">
+                        <h1>Супер распродажа!</h1>
+                        <p>Скидки до 70% на тысячи товаров</p>
+                        <button class="btn-primary">Смотреть товары</button>
+                    </div>
+                </div>
+            </div>
+            <div class="banner-slide">
+                <div class="container">
+                    <div class="banner-content">
+                        <h1>Новая коллекция электроники</h1>
+                        <p>Последние новинки от мировых брендов</p>
+                        <button class="btn-primary btn-catalog">Перейти в каталог</button>
+                    </div>
+                </div>
+            </div>
+            <div class="banner-slide">
+                <div class="container">
+                    <div class="banner-content">
+                        <h1>Бесплатная доставка</h1>
+                        <p>При заказе от 2000 рублей</p>
+                        <button class="btn-primary">Узнать больше</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="slider-btn prev-btn"><i class="fas fa-chevron-left"></i></button>
+        <button class="slider-btn next-btn"><i class="fas fa-chevron-right"></i></button>
+        <div class="slider-dots">
+            <span class="dot active" data-slide="0"></span>
+            <span class="dot" data-slide="1"></span>
+            <span class="dot" data-slide="2"></span>
+        </div>
+    </section>
+
+    <!-- Быстрые категории -->
+    <section class="quick-categories">
+        <div class="container">
+            <div class="quick-cats-grid">
+                <div class="quick-cat" data-category="men">
+                    <i class="fas fa-male"></i>
+                    <span>Мужское</span>
+                </div>
+                <div class="quick-cat" data-category="women">
+                    <i class="fas fa-female"></i>
+                    <span>Женское</span>
+                </div>
+                <div class="quick-cat" data-category="kids">
+                    <i class="fas fa-child"></i>
+                    <span>Детское</span>
+                </div>
+                <div class="quick-cat" data-category="accessories">
+                    <i class="fas fa-gem"></i>
+                    <span>Аксессуары</span>
+                </div>
+                <div class="quick-cat" data-category="shoes">
+                    <i class="fas fa-shoe-prints"></i>
+                    <span>Обувь</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Фильтры -->
+    <section class="filters-section">
+        <div class="container">
+            <div class="filters-layout">
+                <!-- Боковая панель фильтров -->
+                <aside class="filters-sidebar">
+                        <!-- Price filter removed per request -->
+
+                    <div class="filter-block" id="brandFilterBlock">
+                        <h3>Бренды</h3>
+                        <div class="brand-list" id="brandList">
+                            <!-- Brands will be rendered here by JS -->
+                        </div>
+                    </div>
+                    <div class="filter-block">
+                        <h3>Размер</h3>
+                        <div class="filter-options">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="XS" class="size-filter">
+                                <span>XS</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="S" class="size-filter">
+                                <span>S</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="M" class="size-filter">
+                                <span>M</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="L" class="size-filter">
+                                <span>L</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="XL" class="size-filter">
+                                <span>XL</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="XXL" class="size-filter">
+                                <span>XXL</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Цветовой фильтр удалён по запросу -->
+
+                    <div class="filter-block">
+                        <h3>Рейтинг</h3>
+                        <div class="filter-options">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="5" class="rating-filter">
+                                <span>★★★★★ 5.0</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="4" class="rating-filter">
+                                <span>★★★★☆ 4.0+</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" value="3" class="rating-filter">
+                                <span>★★★☆☆ 3.0+</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="filter-block" id="specialOffersBlock">
+                        <h3>Специальные предложения</h3>
+                        <div class="filter-options">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="onSaleFilter">
+                                <span>Со скидкой</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="freeShippingFilter">
+                                <span>Бесплатная доставка</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button id="resetFilters" class="btn-reset">Сбросить все фильтры</button>
+                </aside>
+
+                <!-- Основной контент -->
+                <div class="main-content">
+                    <!-- Хлебные крошки -->
+                    <div class="breadcrumbs">
+                        <span class="breadcrumb-item">Главная</span>
+                        <i class="fas fa-chevron-right"></i>
+                        <span class="breadcrumb-item active" id="currentCategory">Все товары</span>
+                    </div>
+
+                    <div class="products-header">
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <h2 id="categoryTitle">Все товары</h2>
+                            <div class="products-count" id="productsCount">Найдено: 0 товаров</div>
+                        </div>
+
+                        <div class="quick-filter-chips" id="quickFilterChips" aria-hidden="false">
+                            <!-- chips inserted by JS if enabled -->
+                        </div>
+
+                        <div class="sort-group">
+                            <label>Сортировка:</label>
+                            <select id="sortSelect">
+                                <option value="popular" data-label="По популярности">Популярные</option>
+                                <option value="new" data-label="По новизне">Новинки</option>
+                                <option value="price-asc" data-label="Цена: по возрастанию">Цена: по возрастанию</option>
+                                <option value="price-desc" data-label="Цена: по убыванию">Цена: по убыванию</option>
+                                <option value="rating" data-label="По рейтингу">Рейтинг</option>
+                                <option value="discount" data-label="По скидке">Скидка</option>
+                            </select>
+                            <span id="sortLabel" class="sort-label">По популярности</span>
+                        </div>
+                    </div>
+
+                    <div class="products-grid" id="productsGrid">
+                        <!-- Товары будут добавлены динамически -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Модальное окно корзины -->
+    <div class="modal" id="cartModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Корзина</h2>
+                <button class="close-btn" id="closeCartBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="cartItems">
+                <!-- Товары в корзине -->
+            </div>
+            <div class="modal-footer">
+                <div class="total">
+                    <span>Итого:</span>
+                    <span class="total-price" id="totalPrice"><span class="total-num">0</span><span class="total-currency">₽</span></span>
+                </div>
+                <button class="btn-primary btn-checkout" id="checkoutBtn">Оформить заказ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно избранного -->
+    <div class="modal" id="favoritesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Избранное</h2>
+                <button class="close-btn" id="closeFavoritesBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="favoritesItems">
+                <!-- Избранные товары -->
+            </div>
+        </div>
+    </div>
+
+    <!-- compare modal removed -->
+
+    <!-- Модальное окно товара -->
+    <div class="modal" id="productModal">
+        <div class="modal-content modal-wide">
+            <div class="modal-header">
+                <button class="close-btn" id="closeProductBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="productDetails">
+                <!-- Детали товара -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно оформления заказа -->
+    <div class="modal" id="checkoutModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Оформление заказа</h2>
+                <button class="close-btn" id="closeCheckoutBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="checkoutForm">
+                    <div class="form-section">
+                        <h3><i class="fas fa-user"></i> Контактная информация</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Имя *</label>
+                                <input type="text" id="customerName" required placeholder="Иван">
+                            </div>
+                            <div class="form-group">
+                                <label>Фамилия *</label>
+                                <input type="text" id="customerSurname" required placeholder="Иванов">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Телефон *</label>
+                                <input type="tel" id="customerPhone" required placeholder="+7 (999) 123-45-67">
+                            </div>
+                            <!-- Email removed per request -->
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3><i class="fas fa-map-marker-alt"></i> Адрес доставки</h3>
+                        <div class="form-group">
+                            <label>Город *</label>
+                            <input type="text" id="customerCity" required placeholder="Москва">
+                        </div>
+                        <div class="form-group">
+                            <label>Адрес *</label>
+                            <input type="text" id="customerAddress" required placeholder="ул. Пушкина, д. 10, кв. 5">
+                        </div>
+                        <!-- postcode removed per request -->
+                    </div>
+
+                    <div class="form-section">
+                        <h3><i class="fas fa-sticky-note"></i> Комментарий к заказу</h3>
+                        <div class="form-group">
+                            <textarea id="orderComment" rows="3" placeholder="Дополнительная информация для курьера..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="order-summary">
+                        <h3>Состав заказа:</h3>
+                        <div id="checkoutItems"></div>
+                        <div class="order-total-checkout">
+                            <span>Итого к оплате:</span>
+                            <span id="checkoutTotal">0 ₽</span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-danger" id="cancelCheckoutBtn">Отмена</button>
+                        <button type="submit" class="btn-primary" id="submitCheckoutBtn">
+                            <i class="fas fa-credit-card"></i> Оплатить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Профиль (тэбы: Профиль / Адреса / Заказы) -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content modal-wide profile-modal-glass">
+            <div class="modal-header profile-header">
+                <div>
+                    <h2>Профиль</h2>
+                    <div class="profile-sub">Управление личными данными и адресами</div>
+                </div>
+                <button type="button" class="close-btn" id="closeProfileBtn">&times;</button>
+            </div>
+            <div class="modal-body profile-body">
+                <nav class="profile-tabs" role="tablist">
+                    <button class="tab-btn active" data-tab="tab-profile">Профиль</button>
+                    <button class="tab-btn" data-tab="tab-addresses">Адреса доставки</button>
+                    <button class="tab-btn" data-tab="tab-orders">История заказов</button>
+                </nav>
+
+                <div class="tab-panels">
+                    <section id="tab-profile" class="tab-panel active">
+                        <div class="profile-grid">
+                            <div class="profile-field">
+                                <label for="profileName">Имя</label>
+                                <input type="text" id="profileName" placeholder="Ваше имя" disabled />
+                            </div>
+                            <div class="profile-field">
+                                <label for="profileSurname">Фамилия</label>
+                                <input type="text" id="profileSurname" placeholder="Ваша фамилия" disabled />
+                            </div>
+                            <div class="profile-field">
+                                <label for="profilePhone">Телефон</label>
+                                <input type="tel" id="profilePhone" placeholder="+7 (___) ___-__-__" disabled />
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="btn-primary" id="saveProfileBtn">Редактировать профиль</button>
+                            <button type="button" class="btn-secondary" id="cancelProfileBtn" style="display:none; margin-left:8px;">Отменить</button>
+                        </div>
+                    </section>
+
+                    <section id="tab-addresses" class="tab-panel">
+                        <div class="addresses-list" id="addressesList">Адресов пока нет</div>
+                        <div class="addresses-actions">
+                            <button type="button" class="btn-primary" id="openAddAddressBtn">Добавить новый адрес</button>
+                        </div>
+                    </section>
+
+                    <section id="tab-orders" class="tab-panel">
+                        <div class="orders-controls">
+                            <div class="orders-sort">
+                                <label>Сортировка:</label>
+                                <select id="ordersSortSelect">
+                                    <option value="new">Новые</option>
+                                    <option value="old">Старые</option>
+                                    <option value="price-high">Высокая цена</option>
+                                    <option value="price-low">Низкая цена</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="ordersHistory" class="orders-history"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: add/edit address -->
+    <div class="modal" id="addressModal" aria-hidden="true">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3 id="addressModalTitle">Добавить адрес</h3>
+                <button class="close-btn" id="closeAddressModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="addrCity">Город</label>
+                    <input id="addrCity" placeholder="Город" />
+                </div>
+                <div class="form-group">
+                    <label for="addrText">Адрес</label>
+                    <input id="addrText" placeholder="Улица, дом, подъезд, кв." />
+                </div>
+                <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+                    <button class="btn-secondary" id="cancelAddrBtn">Отмена</button>
+                    <button class="btn-primary" id="saveAddrBtn">Сохранить адрес</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>MarketPlace</h3>
+                    <p>Ваш надежный интернет-магазин</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Покупателям</h4>
+                    <ul>
+                        <li><a href="#">Как сделать заказ</a></li>
+                        <li><a href="#">Доставка</a></li>
+                        <li><a href="#">Возврат товара</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Компания</h4>
+                    <ul>
+                        <li><a href="#">О нас</a></li>
+                        <li><a href="#">Контакты</a></li>
+                        <li><a href="#">Вакансии</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Контакты</h4>
+                    <p><i class="fas fa-phone"></i> 8-800-555-35-35</p>
+                    <p><i class="fas fa-envelope"></i> info@marketplace.ru</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 MarketPlace. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to top -->
+    <button id="backToTop" title="Наверх" aria-label="Back to top">↑</button>
+
+    <script src="theme-sync.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Minimal Netlify config for a static site
+[build]
+  publish = "."
+  command = ""
+
+# Redirect root to index if needed
+[[redirects]]
+  from = "/"
+  to = "/index.html"
+  status = 200

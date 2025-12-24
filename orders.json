@@ -1,0 +1,25 @@
+[
+  {
+    "id": "test-order-1766588911477",
+    "createdAt": 1766588911510,
+    "items": [
+      {
+        "id": "test-p1",
+        "title": "Test Product",
+        "quantity": 1,
+        "price": 100
+      }
+    ],
+    "totals": {
+      "total": 100
+    },
+    "customer": {
+      "name": "Test User",
+      "phone": "+70000000000"
+    },
+    "payment": {
+      "id": "debug-test-order-1766588911477",
+      "status": "succeeded"
+    }
+  }
+]

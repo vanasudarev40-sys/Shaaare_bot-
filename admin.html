@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ панель - Fashion Store</title>
+    <link rel="stylesheet" href="admin-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Экран авторизации */
+        #loginScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        
+        #loginScreen.hidden {
+            display: none;
+        }
+        
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .login-box h2 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .login-box p {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .login-box input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        
+        .login-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .login-box button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .login-box button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .login-error {
+            color: #f44336;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        #adminContent {
+            display: none;
+        }
+        
+        #adminContent.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Экран авторизации -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <i class="fas fa-lock" style="font-size: 48px; color: #667eea; margin-bottom: 20px;"></i>
+            <h2>Вход в админ-панель</h2>
+            <p>Введите пароль для доступа</p>
+            <input type="password" id="adminPassword" placeholder="Пароль" autocomplete="off">
+            <button onclick="checkPassword()">Войти</button>
+            <p class="login-error" id="loginError">Неверный пароль!</p>
+        </div>
+    </div>
+
+    <!-- Основной контент админки -->
+    <div id="adminContent">
+    <div class="admin-container">
+        <!-- Боковая панель -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-tshirt"></i>
+                <span>Fashion Store Admin</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-section="products">
+                    <i class="fas fa-box"></i>
+                    <span>Товары</span>
+                </a>
+                <a href="#" class="nav-item" data-section="orders">
+                    <i class="fas fa-shopping-bag"></i>
+                    <span>Заказы</span>
+                </a>
+                <a href="#" class="nav-item" data-section="stats">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Статистика</span>
+                </a>
+                <a href="#" onclick="window.history.back(); return false;" class="nav-item back-to-shop">
+                    <i class="fas fa-store"></i>
+                    <span>Вернуться в магазин</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Основной контент -->
+        <main class="main-content">
+            <header class="admin-header">
+                <h1 id="sectionTitle">Управление товарами</h1>
+                    <div class="header-buttons">
+                    <button class="btn-settings" onclick="openSettingsModal()">
+                        <i class="fas fa-cog"></i>
+                        Настройки
+                    </button>
+                    <button class="btn-add" id="addProductBtn">
+                        <i class="fas fa-plus"></i>
+                        Добавить товар
+                    </button>
+                    <!-- discount button removed per request -->
+                </div>
+            </header>
+
+            <!-- Секция товаров -->
+            <section id="productsSection" class="content-section active">
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #e91e63;">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalProducts">0</div>
+                            <div class="stat-label">Всего товаров</div>
+                        </div>
+
+                        <!-- image upload placed full-width under the grid to prevent large empty gap -->
+                        <div class="form-group">
+                            <div class="image-upload-container">
+                                <input type="file" id="imageFileInput" accept="image/*" multiple style="display: none;">
+                                <div style="display:flex;gap:8px;align-items:center;">
+                                    <div class="image-drop-area" id="imageDropArea" role="button" tabindex="0">
+                                        <div class="hint" style="font-size:13px;padding:6px 8px;">Перетащите изображения или нажмите для выбора</div>
+                                    </div>
+                                    <div style="display:flex;gap:8px;">
+                                        <button type="button" id="chooseFromDeviceBtn" class="btn-white">Выбрать с устройства</button>
+                                        <button type="button" id="takePhotoBtn" class="btn-white">Сделать фото</button>
+                                    </div>
+                                </div>
+                                <div style="margin-top:6px;font-size:13px;color:var(--muted)">На мобильном устройстве выберите фото из галереи или снимите с камеры.</div>
+                                <span id="uploadStatus" class="upload-status"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #4caf50;">
+                            <i class="fas fa-male"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="menProducts">0</div>
+                            <div class="stat-label">Мужское</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #ff6b6b;">
+                            <i class="fas fa-female"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="womenProducts">0</div>
+                            <div class="stat-label">Женское</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #3f51b5;">
+                            <i class="fas fa-shoe-prints"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="shoesProducts">0</div>
+                            <div class="stat-label">Обувь</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header-actions">
+                        <h3><i class="fas fa-box"></i> Список товаров</h3>
+                        <!-- grid/list view buttons removed -->
+                        <button class="btn-delete-all" onclick="deleteAllProducts()">
+                            <i class="fas fa-trash-alt"></i>
+                            Удалить все товары
+                        </button>
+                    </div>
+                    <div id="productsGridAdmin" style="display:none;margin-top:12px;"></div>
+                    <table class="products-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Изображение</th>
+                                <th>Название</th>
+                                <th>Бренд</th>
+                                <th>Категория</th>
+                                <th>Цена</th>
+                                <th>Размеры</th>
+                                <th>Цвета</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                            <!-- Товары будут добавлены динамически -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Секция заказов -->
+            <section id="ordersSection" class="content-section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <div style="display:flex;gap:12px;align-items:center;">
+                        <h3 style="margin:0;"><i class="fas fa-shopping-bag"></i> Заказы</h3>
+                        <button id="refreshOrdersBtn" class="btn-outline">Обновить</button>
+                        <button id="clearOrdersBtn" class="btn-danger" style="margin-left:8px;">Очистить</button>
+                        
+                    </div>
+                    <div style="color:#9ca3af;">Показываются заказы, подтверждённые через payment webhook</div>
+                </div>
+
+                <div id="ordersAdminContainer">
+                    <table class="products-table" id="ordersTable">
+                        <thead>
+                            <tr>
+                                <th>ID заказа</th>
+                                <th>Дата</th>
+                                <th>Покупатель</th>
+                                <th>Телефон</th>
+                                <th>Адрес</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                                <th>Товары</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <tr><td colspan="9" style="text-align:center;padding:18px;color:#999;">Нажмите «Обновить», чтобы загрузить заказы с сервера</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Секция статистики -->
+            <section id="statsSection" class="content-section">
+                <!-- main stats header removed (duplicate) to avoid repetition -->
+
+                <div class="kpi-grid" style="margin-top:8px;">
+                    <div class="kpi-box glass" style="display:flex;justify-content:space-between;align-items:center;padding:14px;">
+                        <div style="display:flex;gap:12px;align-items:center;">
+                            <div class="icon">💰</div>
+                            <div>
+                                <div class="muted">Выручка</div>
+                                <div id="revenueVal" class="kpi-value">0 ₽</div>
+                            </div>
+                        </div>
+                        <div id="revenueChange" class="kpi-change">—</div>
+                    </div>
+                    <div class="kpi-box glass" style="display:flex;justify-content:space-between;align-items:center;padding:14px;">
+                        <div style="display:flex;gap:12px;align-items:center;">
+                            <div class="icon">🧾</div>
+                            <div>
+                                <div class="muted">Заказы</div>
+                                <div id="ordersVal" class="kpi-value">0</div>
+                            </div>
+                        </div>
+                        <div id="ordersChange" class="kpi-change">—</div>
+                    </div>
+                    <div class="kpi-box glass" style="display:flex;justify-content:space-between;align-items:center;padding:14px;">
+                        <div style="display:flex;gap:12px;align-items:center;">
+                            <div class="icon">🛒</div>
+                            <div>
+                                <div class="muted">Средний чек</div>
+                                <div id="avgVal" class="kpi-value">0 ₽</div>
+                            </div>
+                        </div>
+                        <div id="avgChange" class="kpi-change">—</div>
+                    </div>
+                    <div class="kpi-box glass" style="display:flex;justify-content:space-between;align-items:center;padding:14px;">
+                        <div style="display:flex;gap:12px;align-items:center;">
+                            <div class="icon">👥</div>
+                            <div>
+                                <div class="muted">Клиенты</div>
+                                <div id="clientsVal" class="kpi-value">0</div>
+                            </div>
+                        </div>
+                        <div id="clientsChange" class="kpi-change">—</div>
+                    </div>
+                </div>
+
+                <div id="statusBadges" style="margin-top:12px;display:flex;gap:8px;"></div>
+
+                <div class="section" style="margin-top:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                        <div>
+                            <h3 style="margin:0">Продажи</h3>
+                            <div class="muted">Выручка за выбранный период</div>
+                        </div>
+                        <div style="display:flex;gap:12px;align-items:center;">
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <button class="btn" data-period="1">Сегодня</button>
+                                <button class="btn" data-period="7">7 дней</button>
+                                <button class="btn" data-period="30">30 дней</button>
+                            </div>
+                            <select id="statusFilter" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text)">
+                                <option value="all">Все статусы</option>
+                                <option value="succeeded">Оплачено</option>
+                                <option value="pending">Ожидают</option>
+                                <option value="canceled">Отменено</option>
+                            </select>
+                            <!-- moved Top-products controls here for quicker access -->
+                            <label class="muted" style="font-size:13px;margin-left:8px;margin-right:6px">Показывать:</label>
+                            <select id="topMetric" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)">
+                                <option value="revenue">По выручке</option>
+                                <option value="quantity">По количеству</option>
+                                <option value="least">По наименее продаваемым</option>
+                            </select>
+                            <select id="topLimit" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)">
+                                <option value="5">5</option>
+                                <option value="8" selected>8</option>
+                                <option value="12">12</option>
+                            </select>
+                        </div>
+                    </div>
+                    <canvas id="adminSalesChart" width="900" height="300" style="background:transparent;border-radius:8px;display:block;margin-top:12px;"></canvas>
+                    <div id="chartTooltip" style="position:absolute;display:none;padding:8px 10px;background:rgba(0,0,0,0.8);color:#fff;border-radius:8px;font-size:13px;pointer-events:none;z-index:1400"></div>
+                </div>
+
+                    <div class="section" style="margin-top:16px;">
+                        <h3 style="margin:0">🔥 Топ товары</h3>
+                        <div id="topProductsAdminCards" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+                    </div>
+
+                <script>
+                (function(){
+                    let STATE_PERIOD = 7;
+                    let STATE_STATUS = 'all';
+                    async function fetchOrders(){
+                        try{ const r = await fetch('/orders'); if(r.ok){ const j = await r.json(); if(Array.isArray(j)) return j; } }
+                        catch(e){}
+                        if(!localStorage.orders){ localStorage.orders = JSON.stringify([{ date: Date.now(), total: 3000, client:'Ivan', items:[{name:'Nike', price:3000, quantity:1}], payment:{status:'succeeded'} }]); }
+                        return JSON.parse(localStorage.orders||'[]');
+                    }
+                    function formatRub(n){ return (Math.round(n)||0) + ' ₽'; }
+                    function inPeriod(o, days){ return (Date.now() - (o.date||0)) <= (days||7)*86400000; }
+
+                    async function renderStats(periodDays){
+                        STATE_PERIOD = periodDays || STATE_PERIOD;
+                        const raw = await fetchOrders();
+                        const all = Array.isArray(raw)?raw:[];
+
+                        const now = Date.now();
+                        const periodMs = (STATE_PERIOD || 7) * 86400000;
+                        const periodStart = now - periodMs;
+                        const prevStart = periodStart - periodMs;
+
+                        const periodOrders = all.filter(o=>{ const t = Number(o.date||0); return t >= periodStart && t <= now; });
+                        const prevOrders = all.filter(o=>{ const t = Number(o.date||0); return t >= prevStart && t < periodStart; });
+
+                        const filtered = STATE_STATUS === 'all' ? periodOrders : periodOrders.filter(o=>((o.payment && o.payment.status)||o.status||'other') === STATE_STATUS);
+
+                        const revenue = filtered.reduce((s,o)=>s + Number(o.total||0),0);
+                        const ordersCount = filtered.length;
+                        const avg = ordersCount ? Math.round(revenue/ordersCount) : 0;
+                        const clients = new Set(periodOrders.map(o=>o.client)).size;
+
+                        const setText = (id, txt)=>{ const el = document.getElementById(id); if(el) el.innerText = txt; };
+                        setText('revenueVal', formatRub(revenue));
+                        setText('ordersVal', ordersCount);
+                        setText('avgVal', formatRub(avg));
+                        setText('clientsVal', clients);
+
+                        const prevRevenue = prevOrders.reduce((s,o)=>s + Number(o.total||0),0);
+                        const prevOrdersCount = prevOrders.length;
+                        const prevAvg = prevOrdersCount ? Math.round(prevRevenue/prevOrdersCount) : 0;
+                        const prevClients = new Set(prevOrders.map(o=>o.client)).size;
+
+                        function makeChange(cur, prev){ const wrap = document.createElement('div'); if(!prev && cur===0) { wrap.textContent='—'; return wrap; } if(!prev){ const pct = Math.round((cur-prev||cur)*100); wrap.textContent = '▲ '+pct+'%'; wrap.className='kpi-change up'; return wrap; } const diff = cur - prev; const pct = Math.round((diff / Math.max(1,prev)) * 100); if(pct>=0){ wrap.textContent='▲ '+pct+'%'; wrap.className='kpi-change up'; } else { wrap.textContent='▼ '+Math.abs(pct)+'%'; wrap.className='kpi-change down'; } return wrap; }
+
+                        const rc = makeChange(revenue, prevRevenue);
+                        const oc = makeChange(ordersCount, prevOrdersCount);
+                        const ac = makeChange(avg, prevAvg);
+                        const cc = makeChange(clients, prevClients);
+
+                        const replaceEl = (id, node)=>{ const old = document.getElementById(id); if(!old || !old.parentNode) return; node.id = id; old.parentNode.replaceChild(node, old); };
+                        replaceEl('revenueChange', rc); replaceEl('ordersChange', oc); replaceEl('avgChange', ac); replaceEl('clientsChange', cc);
+
+                        renderStatusBadges(all);
+                        drawChart(periodOrders);
+                        renderTop(periodOrders);
+                    }
+
+                    function renderStatusBadges(all){
+                        const counts = { pending:0, succeeded:0, canceled:0, other:0 };
+                        all.forEach(o=>{ const s = (o.payment && o.payment.status) || o.status || 'other'; counts[s] = (counts[s]||0)+1; });
+                        const c = document.getElementById('statusBadges'); c.innerHTML = '';
+                        const add = (cls, txt)=>{ const d = document.createElement('div'); d.className = 'badge '+(cls||''); d.textContent = txt; c.appendChild(d); };
+                        add('pending','Ожидают: '+(counts.pending||0)); add('succeeded','Оплачено: '+(counts.succeeded||0)); add('canceled','Отменено: '+(counts.canceled||0)); add('','Другие: '+(counts.other||0));
+                    }
+
+                    function drawChart(orders){
+                        const cvs = document.getElementById('adminSalesChart'); const ctx = cvs.getContext('2d'); const W=cvs.width,H=cvs.height; ctx.clearRect(0,0,W,H);
+                            const tooltip = document.getElementById('chartTooltip'); tooltip.style.display='none';
+                            if(!orders.length) return;
+                            const period = STATE_PERIOD;
+                            const days = {}; for(let i=0;i<period;i++){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(period-1-i)); days[d.getTime()]=0; }
+                            orders.forEach(o=>{ const d=new Date(o.date||Date.now()); d.setHours(0,0,0,0); const k=d.getTime(); if(days[k]===undefined) days[k]=0; days[k]+=Number(o.total||0); });
+                            const labels = Object.keys(days).map(Number); const values = labels.map(k=>days[k]); const max = Math.max(...values,1); const pad=36; const plotW=W-2*pad, plotH=H-2*pad;
+
+                            // axes
+                            ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,pad+plotH); ctx.lineTo(pad+plotW,pad+plotH); ctx.stroke();
+                            // grid
+                            const steps = 4; ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.font='12px Inter, Arial';
+                            for(let i=0;i<=steps;i++){ const y=pad + (plotH/steps)*i; ctx.strokeStyle='rgba(255,255,255,0.03)'; ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(pad+plotW,y); ctx.stroke(); const v=Math.round(max*(1-i/steps)); ctx.fillText(v+' ₽', 8, y+4); }
+
+                            // points
+                            const pts = values.map((v,i)=>{ const x = pad + (plotW/(Math.max(1,values.length)-1||1))*i; const y = pad + plotH - (v/max)*plotH; return {x,y,v,i}; });
+
+                            // area gradient
+                            const grad = ctx.createLinearGradient(0,pad,0,pad+plotH); grad.addColorStop(0, 'rgba(108,140,255,0.22)'); grad.addColorStop(1, 'rgba(108,140,255,0.02)');
+                            ctx.beginPath(); pts.forEach((p,i)=> i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)); ctx.lineTo(pad+plotW,pad+plotH); ctx.lineTo(pad,pad+plotH); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+                            // line
+                            ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for(let i=1;i<pts.length;i++){ const prev=pts[i-1], cur=pts[i]; const cx = (prev.x+cur.x)/2; const cy = (prev.y+cur.y)/2; ctx.quadraticCurveTo(prev.x, prev.y, cx, cy); } ctx.strokeStyle = 'rgba(108,140,255,0.98)'; ctx.lineWidth=2; ctx.stroke();
+
+                            // dots
+                            pts.forEach(p=>{ ctx.beginPath(); ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(p.x,p.y,7,0,Math.PI*2); ctx.strokeStyle='rgba(108,140,255,0.18)'; ctx.lineWidth=2; ctx.stroke(); });
+
+                            // tooltip handling
+                            cvs.onmousemove = function(e){ const rect=cvs.getBoundingClientRect(); const mx=e.clientX-rect.left, my=e.clientY-rect.top; let nearest = null; pts.forEach(p=>{ const dx = p.x-mx, dy=p.y-my; const d = Math.sqrt(dx*dx+dy*dy); if(!nearest || d<nearest.d) nearest = {d,p}; }); if(nearest && nearest.d < 36){ tooltip.style.display='block'; tooltip.innerHTML = `<b>${new Date(labels[nearest.p.i]).toLocaleDateString()}</b><br>${Math.round(nearest.p.v)} ₽`; tooltip.style.left = (e.pageX+12)+'px'; tooltip.style.top = (e.pageY-12)+'px'; } else tooltip.style.display='none'; };
+                            cvs.onmouseleave = function(){ tooltip.style.display='none'; };
+                    }
+
+                    function renderTop(orders){
+                        // Show a simple list of products that were ordered in the given orders array.
+                        const container = document.getElementById('topProductsAdminCards');
+                        if(!container) return;
+                        const map = {};
+                        orders.forEach(o=>{
+                            const orderDate = Number(o.date||Date.now());
+                            (o.items||[]).forEach(i=>{
+                                const name = i.title||i.name||i.product||'Товар';
+                                const qty = Number(i.quantity||i.qty||1);
+                                map[name] = map[name] || { count:0, last:0 };
+                                map[name].count += qty;
+                                if(orderDate > (map[name].last||0)) map[name].last = orderDate;
+                            });
+                        });
+
+                        const rows = Object.entries(map).sort((a,b)=>b[1].last - a[1].last);
+                        container.innerHTML = '';
+                        if(rows.length === 0){ container.innerHTML = '<div class="muted">Нет заказанных товаров за выбранный период.</div>'; return; }
+                        rows.forEach(([name, info])=>{
+                            const el = document.createElement('div');
+                            el.className = 'product glass';
+                            const date = new Date(info.last).toLocaleString();
+                            el.innerHTML = `<div style="width:36px;font-size:18px">🧾</div><div style="flex:1"><b>${name}</b><div class="muted">Заказано: ${info.count} шт • Последний заказ: ${date}</div></div>`;
+                            container.appendChild(el);
+                        });
+                    }
+
+                    // period buttons and status filter handlers
+                    const periodBtns = document.querySelectorAll('button[data-period]');
+                    periodBtns.forEach(b=> b.addEventListener('click', (e)=>{ const p = Number(b.getAttribute('data-period')||7); STATE_PERIOD = p; periodBtns.forEach(x=>x.classList.remove('active')); b.classList.add('active'); renderStats(p); }));
+                    const statusFilter = document.getElementById('statusFilter');
+                    if(statusFilter){ statusFilter.addEventListener('change', (e)=>{ STATE_STATUS = e.target.value; renderStats(STATE_PERIOD); }); }
+
+                    // Click to orders
+                    const cardOrdersEl = document.getElementById('cardOrders'); if(cardOrdersEl) cardOrdersEl.addEventListener('click', ()=>{ location.href='/admin.html#orders'; });
+
+                    // initial render (period 7 days)
+                    renderStats(STATE_PERIOD);
+                })();
+                </script>
+            </section>
+        </main>
+    </div>
+
+    <!-- Модальное окно добавления/редактирования товара -->
+    <div class="modal" id="productModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <h2 id="modalTitle">Добавить товар</h2>
+                    <div style="font-size:13px;color:var(--muted);">Все поля, отмеченные *, обязательны</div>
+                </div>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="productForm">
+                    <input type="hidden" id="productId">
+
+                    <div class="form-block">
+                        <div class="section-title">Основная информация</div>
+                        <div class="section-sub">Базовые данные о товаре</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Название товара *</label>
+                                <input type="text" id="productTitle" required placeholder="Классическая футболка" autofocus>
+                                <div class="field-error" id="errorTitle" style="display:none;color:#ffb4b4;margin-top:6px;font-size:13px"></div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Категория *</label>
+                                <select id="productCategory" required>
+                                    <option value="">Выберите категорию</option>
+                                </select>
+                                <div class="field-error" id="errorCategory" style="display:none;color:#ffb4b4;margin-top:6px;font-size:13px"></div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Цена (₽) *</label>
+                                <input type="number" id="productPrice" required min="0" placeholder="1990">
+                            </div>
+
+                            <!-- image upload moved below grid to avoid creating empty left-column gap -->
+                        </div>
+                    </div>
+
+                    <div class="form-block">
+                        <div class="section-title">Дополнительные данные</div>
+                        <div class="section-sub">Остальные параметры товара (необязательно)</div>
+                        <div class="form-grid">
+                            <!-- Brand block moved below to improve layout -->
+
+                            <div class="form-group">
+                                <label>Старая цена (₽)</label>
+                                <input type="number" id="productOldPrice" min="0" placeholder="2990">
+                            </div>
+
+                            <!-- removed discount, on-sale, rating and reviews to simplify form per request -->
+
+                            <div class="form-group">
+                                <label>Метка</label>
+                                <select id="productBadge">
+                                    <option value="">Без метки</option>
+                                    <option value="new">Новинка</option>
+                                    <option value="sale">Скидка</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Бренд</label>
+                                <div style="display:flex;gap:8px;align-items:center">
+                                    <input list="brandList" type="text" id="productBrand" placeholder="Выберите бренд">
+                                    <datalist id="brandList"></datalist>
+                                    <button type="button" class="btn-white" id="addBrandBtn">Добавить</button>
+                                </div>
+                                <small class="muted">Необязательно</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <!-- second images label removed to reduce duplicate text/space -->
+                        <div style="display:flex;gap:12px;align-items:flex-start;margin-top:12px;">
+                            <div style="flex:1;">
+                                <div class="image-gallery" id="imageGallery"></div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="productImage" required>
+                        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                            <button type="button" id="uploadFromDeviceBtn" class="btn-white" onclick="document.getElementById('imageFileInput').click()">Загрузить изображение</button>
+                            <span style="font-size:13px;color:var(--muted)">Загрузить с устройства или открыть галерею/камеру на мобильном</span>
+                        </div>
+                        <small style="display:flex;gap:8px;align-items:center;">
+                            <input type="url" id="imageUrlInput" placeholder="https://example.com/image.jpg" class="image-url-input">
+                            <button type="button" id="addImageUrlBtn" class="btn-white">Добавить</button>
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Описание товара</label>
+                        <div id="productDescription" class="wysiwyg" contenteditable="true" data-placeholder="Подробное описание товара, преимущества, посадка и т.д."></div>
+                        <small>Рекомендуемый объём: 300–1500 символов</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Характеристики (через запятую)</label>
+                        <textarea id="productFeatures" rows="3" placeholder="Материал: 100% хлопок, Страна: Турция, Уход: машинная стирка"></textarea>
+                        <small>Каждая характеристика через запятую</small>
+                    </div>
+
+                        <div class="form-group">
+                            <label>Размеры *</label>
+                        <div class="tags-input" id="sizesTags">
+                            <!-- sizes will be added only via buttons below -->
+                        </div>
+                        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" id="sizesQuickBtns">
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">XS</button>
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">S</button>
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">M</button>
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">L</button>
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">XL</button>
+                            <button type="button" class="size-suggest" onclick="addSizeFromBtn(this)">XXL</button>
+                        </div>
+                        <small>Пример: S · M · L · XL. Нажмите кнопку чтобы добавить</small>
+                    </div>
+
+                    <!-- Цвета удалены из формы по просьбе администратора -->
+
+                    <div class="modal-footer sticky">
+                        <div style="display:flex;gap:12px;align-items:center">
+                            <button type="button" class="btn-secondary" id="cancelBtn">Отмена</button>
+                        </div>
+                        <div style="display:flex;gap:12px;align-items:center">
+                            <button type="submit" class="btn-primary" id="saveProductBtn" disabled>
+                                <i class="fas fa-save"></i>
+                                Сохранить товар
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+                        <h3>Рейтинги</h3>
+                        <div id="ratingStats"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Модальное окно управления скидками -->
+    <div class="modal" id="discountModal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2>Управление скидками и промокодами</h2>
+                <button class="close-btn" onclick="closeDiscountModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="discount-section">
+                    <h3><i class="fas fa-gift"></i> Скидка "Купи 2+"</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="buy2Enabled" onchange="saveDiscountSettings()">
+                                Включить скидку
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Минимум товаров</label>
+                            <input type="number" id="buy2Count" value="2" min="1" onchange="saveDiscountSettings()">
+                        </div>
+                        <div class="form-group">
+                            <label>Процент скидки</label>
+                            <input type="number" id="buy2Discount" value="15" min="1" max="100" onchange="saveDiscountSettings()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="discount-section">
+                    <h3><i class="fas fa-boxes"></i> Оптовая скидка</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="bulkEnabled" onchange="saveDiscountSettings()">
+                                Включить оптовую скидку
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Минимум товаров</label>
+                            <input type="number" id="bulkMinItems" value="3" min="1" onchange="saveDiscountSettings()">
+                        </div>
+                        <div class="form-group">
+                            <label>Процент скидки</label>
+                            <input type="number" id="bulkDiscount" value="10" min="1" max="100" onchange="saveDiscountSettings()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="discount-section">
+                    <h3><i class="fas fa-ticket-alt"></i> Промокоды</h3>
+                    <div class="promo-list" id="promoList">
+                        <!-- Промокоды будут добавлены динамически -->
+                    </div>
+                    <button class="btn-primary" onclick="addPromoCode()" style="margin-top: 15px;">
+                        <i class="fas fa-plus"></i> Добавить промокод
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    </div>
+
+    <script>
+        // Пароль для входа в админку (измените на свой!)
+        const ADMIN_PASSWORD = '1234';
+        
+        function checkPassword() {
+            const input = document.getElementById('adminPassword');
+            const error = document.getElementById('loginError');
+            
+            if (input.value === ADMIN_PASSWORD) {
+                // Правильный пароль
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('adminContent').classList.add('visible');
+                // Сохраняем в session
+                sessionStorage.setItem('adminAuth', 'true');
+            } else {
+                // Неправильный пароль
+                error.style.display = 'block';
+                input.value = '';
+                input.style.borderColor = '#f44336';
+                setTimeout(() => {
+                    error.style.display = 'none';
+                    input.style.borderColor = '#ddd';
+                }, 2000);
+            }
+        }
+        
+        // Проверка при загрузке страницы
+        window.addEventListener('DOMContentLoaded', () => {
+            if (sessionStorage.getItem('adminAuth') === 'true') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('adminContent').classList.add('visible');
+            }
+            
+            // Enter для входа
+            document.getElementById('adminPassword').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkPassword();
+                }
+            });
+        });
+    </script>
+    <!-- Debug panel removed -->
+    <script src="admin-script.js?v=5"></script>
+
+    <!-- Модальное окно редактора стилей -->
+    <div class="modal" id="styleEditorModal">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-palette"></i> Редактор стилей магазина</h2>
+                <button class="close-btn" onclick="closeStyleEditor()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="style-editor-tabs">
+                    <button class="style-tab active" data-tab="colors">Цвета</button>
+                    <button class="style-tab" data-tab="fonts">Шрифты</button>
+                    <button class="style-tab" data-tab="layout">Макет</button>
+                </div>
+
+                <!-- Вкладка: Цвета -->
+                <div class="style-tab-content active" id="tab-colors">
+                    <h3>Основные цвета</h3>
+                    <div class="color-picker-grid">
+                        <div class="color-picker-item">
+                            <label>Основной цвет</label>
+                            <input type="color" id="primaryColor" value="#e91e63">
+                        </div>
+                        <div class="color-picker-item">
+                            <label>Вторичный цвет</label>
+                            <input type="color" id="secondaryColor" value="#3f51b5">
+                        </div>
+                        <div class="color-picker-item">
+                            <label>Цвет текста</label>
+                            <input type="color" id="textColor" value="#333333">
+                        </div>
+                        <div class="color-picker-item">
+                            <label>Фон</label>
+                            <input type="color" id="bgColor" value="#ffffff">
+                        </div>
+                        <div class="color-picker-item">
+                            <label>Акцентный цвет</label>
+                            <input type="color" id="accentColor" value="#667eea">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Шрифты -->
+                <div class="style-tab-content" id="tab-fonts">
+                    <h3>Настройки шрифтов</h3>
+                    <div class="font-settings">
+                        <div class="setting-item">
+                            <label>Основной шрифт</label>
+                            <select id="fontFamily">
+                                <option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Segoe UI</option>
+                                <option value="'Arial', sans-serif">Arial</option>
+                                <option value="'Roboto', sans-serif">Roboto</option>
+                                <option value="'Open Sans', sans-serif">Open Sans</option>
+                                <option value="'Montserrat', sans-serif">Montserrat</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label>Размер заголовков</label>
+                            <input type="range" id="headingSize" min="20" max="40" value="28" step="2">
+                            <span id="headingSizeValue">28px</span>
+                        </div>
+                        <div class="setting-item">
+                            <label>Размер текста</label>
+                            <input type="range" id="textSize" min="12" max="18" value="14" step="1">
+                            <span id="textSizeValue">14px</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Макет -->
+                <div class="style-tab-content" id="tab-layout">
+                    <h3>Настройки макета</h3>
+                    <div class="layout-settings">
+                        <div class="setting-item">
+                            <label>Скругление углов</label>
+                            <input type="range" id="borderRadius" min="0" max="20" value="12" step="2">
+                            <span id="borderRadiusValue">12px</span>
+                        </div>
+                        <div class="setting-item">
+                            <label>Размер теней</label>
+                            <input type="range" id="shadowSize" min="0" max="20" value="8" step="2">
+                            <span id="shadowSizeValue">8px</span>
+                        </div>
+                        <div class="setting-item">
+                            <label>Отступы карточек</label>
+                            <input type="range" id="cardPadding" min="10" max="30" value="20" step="5">
+                            <span id="cardPaddingValue">20px</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="style-preview">
+                    <h4>Предпросмотр</h4>
+                    <div class="preview-card">
+                        <div class="preview-header">Fashion Store</div>
+                        <div class="preview-text">Пример карточки товара с вашими настройками</div>
+                        <button class="preview-btn">Кнопка</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="resetStyles()">
+                    <i class="fas fa-undo"></i> Сбросить
+                </button>
+                <button class="btn-primary" onclick="saveStyles()">
+                    <i class="fas fa-save"></i> Сохранить стили
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .style-editor-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .style-tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .style-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .style-tab-content {
+            display: none;
+            padding: 20px 0;
+        }
+
+        .style-tab-content.active {
+            display: block;
+        }
+
+        .color-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .color-picker-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .color-picker-item label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .color-picker-item input[type="color"] {
+            width: 100%;
+            height: 50px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .font-settings, .layout-settings {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .setting-item label {
+            min-width: 150px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .setting-item select {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .setting-item input[type="range"] {
+            flex: 1;
+        }
+
+        .setting-item span {
+            min-width: 50px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .style-preview {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .style-preview h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .preview-card {
+            background: white;
+            padding: var(--preview-padding, 20px);
+            border-radius: var(--preview-radius, 12px);
+            box-shadow: 0 var(--preview-shadow, 8px) calc(var(--preview-shadow, 8px) * 2) rgba(0,0,0,0.1);
+        }
+
+        .preview-header {
+            font-size: var(--preview-heading-size, 28px);
+            font-weight: bold;
+            color: var(--preview-text-color, #333);
+            margin-bottom: 10px;
+        }
+
+        .preview-text {
+            font-size: var(--preview-text-size, 14px);
+            color: var(--preview-text-color, #333);
+            margin-bottom: 15px;
+        }
+
+        .preview-btn {
+            padding: 12px 24px;
+            background: var(--preview-primary-color, #e91e63);
+            color: white;
+            border: none;
+            border-radius: var(--preview-radius, 12px);
+            cursor: pointer;
+            font-weight: 600;
+        }
+    </style>
+
+</body>
+</html>

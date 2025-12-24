@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Admin — Статистика</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+}
+
+header {
+  height: 60px;
+  background: #111;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  justify-content: space-between;
+}
+
+.sidebar {
+  width: 220px;
+  background: #1c1c1c;
+  color: #fff;
+  position: fixed;
+  top: 60px;
+  bottom: 0;
+  padding: 20px;
+}
+
+.sidebar a {
+  display: block;
+  color: #bbb;
+  text-decoration: none;
+  margin-bottom: 15px;
+}
+
+.sidebar a.active {
+  color: #fff;
+  font-weight: bold;
+}
+
+.main {
+  margin-left: 240px;
+  padding: 20px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+.card {
+  background: #fff;
+  padding: 15px;
+  border-radius: 8px;
+  cursor: default;
+}
+
+.card.clickable { cursor: pointer; }
+
+.card h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #777;
+}
+
+.card p {
+  font-size: 22px;
+  margin: 5px 0 0;
+  font-weight: bold;
+}
+
+.section {
+  background: #fff;
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+canvas { width: 100%; height: 300px; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+
+.filter button { margin-right: 10px; padding: 5px 10px; }
+
+.status-badges { margin-top:8px; display:flex; gap:8px; }
+.badge { padding:6px 10px; border-radius: 999px; background:#eee; font-weight:700; }
+.badge.pending { background: #f0ad4e; color:#fff }
+.badge.succeeded { background: #28a745; color:#fff }
+.badge.canceled { background: #dc3545; color:#fff }
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>📊 Admin / Статистика</div>
+  <div class="filter">
+    <button onclick="setPeriod(1)">Сегодня</button>
+    <button onclick="setPeriod(7)">7 дней</button>
+    <button onclick="setPeriod(30)">30 дней</button>
+  </div>
+</header>
+
+<div class="sidebar">
+  <a class="active" href="/admin.html">📊 Статистика</a>
+  <a href="/admin.html">📦 Товары</a>
+  <a href="/admin.html">🧾 Заказы</a>
+  <a href="/admin.html">👥 Клиенты</a>
+</div>
+
+<div class="main">
+
+  <!-- КАРТОЧКИ -->
+  <div class="cards">
+    <div class="card" id="cardRevenue"><h3>Выручка</h3><p id="revenue">0 ₽</p></div>
+    <div class="card clickable" id="cardOrders"><h3>Заказы</h3><p id="orders">0</p></div>
+    <div class="card"><h3>Средний чек</h3><p id="avg">0 ₽</p></div>
+    <div class="card"><h3>Клиенты</h3><p id="clients">0</p></div>
+  </div>
+
+  <div class="status-badges" id="statusBadges"></div>
+
+  <!-- ГРАФИК -->
+  <div class="section">
+    <h3>Продажи</h3>
+    <canvas id="chart" width="900" height="300"></canvas>
+  </div>
+
+  <!-- ТОП ТОВАРЫ -->
+  <div class="section">
+    <h3>🔥 Топ товары</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Товар</th>
+          <th>Продажи</th>
+          <th>Выручка</th>
+        </tr>
+      </thead>
+      <tbody id="topProducts"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// Try to fetch orders from server; fallback to demo localStorage
+async function fetchOrders() {
+  try {
+    const res = await fetch('/orders');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) return data;
+    }
+  } catch (e) {
+    // ignore, fallback to localStorage
+  }
+  if (!localStorage.orders) {
+    localStorage.orders = JSON.stringify([
+      { date: Date.now(), total: 3000, client: "Ivan", items: [{name:"Nike", price:3000}], payment: { status: 'succeeded' } },
+      { date: Date.now()-86400000, total: 5000, client: "Anna", items: [{name:"Adidas", price:5000}], payment: { status: 'pending' } }
+    ]);
+  }
+  return JSON.parse(localStorage.orders || '[]');
+}
+
+let period = 7;
+function setPeriod(days) { period = days; render(); }
+
+function inPeriod(o) { return (Date.now() - (o.date || 0)) <= period * 86400000; }
+
+function formatRub(n) { return (Math.round(n) + ' ₽'); }
+
+async function render() {
+  const raw = await fetchOrders();
+  const ordersAll = Array.isArray(raw) ? raw : [];
+  const orders = ordersAll.filter(inPeriod);
+
+  const revenue = orders.reduce((s,o)=>s + Number(o.total||0),0);
+  const avg = orders.length ? Math.round(revenue/orders.length) : 0;
+  const clients = new Set(orders.map(o=>o.client)).size;
+
+  document.getElementById('revenue').innerText = formatRub(revenue);
+  document.getElementById('orders').innerText = orders.length;
+  document.getElementById('avg').innerText = formatRub(avg);
+  document.getElementById('clients').innerText = clients;
+
+  renderStatusBadges(ordersAll);
+  drawChart(orders);
+  renderTop(orders);
+}
+
+function renderStatusBadges(all) {
+  const counts = { pending:0, succeeded:0, canceled:0, other:0 };
+  all.forEach(o=>{
+    const s = (o.payment && o.payment.status) || o.status || 'other';
+    if (counts[s] !== undefined) counts[s]++; else counts.other++;
+  });
+  const container = document.getElementById('statusBadges');
+  container.innerHTML = `
+    <div class="badge pending">Ожидают: ${counts.pending}</div>
+    <div class="badge succeeded">Оплачено: ${counts.succeeded}</div>
+    <div class="badge canceled">Отменено: ${counts.canceled}</div>
+    <div class="badge">Другие: ${counts.other}</div>
+  `;
+}
+
+function drawChart(orders) {
+  const cvs = document.getElementById('chart');
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width; const H = cvs.height;
+  ctx.clearRect(0,0,W,H);
+  if (!orders || orders.length === 0) return;
+
+  // Aggregate by day (last `period` days)
+  const days = {}; // key: dayTimestamp
+  for (let i=0;i<period;i++) {
+    const day = new Date(); day.setHours(0,0,0,0); day.setDate(day.getDate() - (period-1-i));
+    days[day.getTime()] = 0;
+  }
+  orders.forEach(o=>{
+    const d = new Date(o.date || Date.now()); d.setHours(0,0,0,0);
+    const key = d.getTime(); if (days[key] === undefined) days[key] = 0;
+    days[key] += Number(o.total||0);
+  });
+  const labels = Object.keys(days).map(k=>Number(k));
+  const values = labels.map(k=>days[k]);
+
+  // compute scaling
+  const max = Math.max(...values, 1);
+  const pad = 30;
+  const plotW = W - 2*pad;
+  const plotH = H - 2*pad;
+
+  // draw axes
+  ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(pad, pad); ctx.lineTo(pad, pad+plotH); ctx.lineTo(pad+plotW, pad+plotH); ctx.stroke();
+
+  // draw grid lines and labels
+  ctx.fillStyle = '#666'; ctx.font = '12px Arial';
+  const steps = 4;
+  for (let i=0;i<=steps;i++){
+    const y = pad + (plotH/steps)*i;
+    ctx.strokeStyle = '#eee'; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad+plotW, y); ctx.stroke();
+    const v = Math.round(max * (1 - i/steps));
+    ctx.fillText(v + ' ₽', 6, y+4);
+  }
+
+  // draw line
+  ctx.beginPath();
+  values.forEach((v,i)=>{
+    const x = pad + (plotW/(Math.max(1,values.length)-1 || 1)) * i;
+    const y = pad + plotH - (v / max) * plotH;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    // dot
+    ctx.fillStyle = '#007bff'; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+  });
+  ctx.strokeStyle = '#007bff'; ctx.lineWidth = 2; ctx.stroke();
+
+  // x labels (date)
+  ctx.fillStyle = '#333'; ctx.font = '11px Arial';
+  values.forEach((v,i)=>{
+    const x = pad + (plotW/(Math.max(1,values.length)-1 || 1)) * i;
+    const d = new Date(labels[i]);
+    const txt = (period <= 7) ? d.toLocaleDateString() : (d.getDate() + '.' + (d.getMonth()+1));
+    ctx.fillText(txt, x-20, pad+plotH+18);
+  });
+}
+
+function renderTop(orders) {
+  const map = {}; // name -> {count, revenue}
+  orders.forEach(o=>{
+    (o.items||[]).forEach(i=>{
+      const name = i.title||i.name||i.product||'Unnamed';
+      map[name] = map[name] || {count:0, revenue:0};
+      map[name].count += Number(i.quantity||i.qty||1);
+      map[name].revenue += Number(i.price||i.amount||i.total||0) * (Number(i.quantity||i.qty||1));
+    });
+  });
+  const rows = Object.entries(map).sort((a,b)=>b[1].revenue - a[1].revenue).slice(0,10);
+  const tbody = document.getElementById('topProducts'); tbody.innerHTML = '';
+  rows.forEach(([name,info])=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${name}</td><td>${info.count}</td><td>${Math.round(info.revenue)} ₽</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// navigation: click orders card -> open admin orders page
+document.getElementById('cardOrders').addEventListener('click', ()=>{ window.location.href = '/admin.html#orders'; });
+
+// init
+render();
+</script>
+
+</body>
+</html>
